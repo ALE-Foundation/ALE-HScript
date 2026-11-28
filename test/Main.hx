@@ -5,6 +5,16 @@ import ale.hscript.interp.Scope;
 import ale.hscript.Script;
 import ale.hscript.Config;
 
+class C
+{
+	public function new() {}
+
+	public function update(elapsed:Float)
+	{
+		trace(elapsed);
+	}
+}
+
 class Main
 {
 	static function main()

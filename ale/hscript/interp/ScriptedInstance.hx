@@ -14,6 +14,8 @@ import ale.hscript.utils.Util;
 
 import ale.hscript.Config;
 
+import haxe.Constraints.Function;
+
 #if (ALE_HS_CLASSES == 'true')
 class ScriptedInstance extends Interp
 {
@@ -230,7 +232,7 @@ class ScriptedInstance extends Interp
                                 methods[id] = scope;
                         }
 
-                    case null, EEof:
+                    case EEof, null:
 
                     default:
                         throw EInvalidExpression(expr.type);
@@ -244,21 +246,32 @@ class ScriptedInstance extends Interp
                 _this;
 
             case ESuperFieldCall(id, args):
-                final resArgs:Array<Dynamic> = evalArray(args);
-
-                try
-                {
-                    Reflect.callMethod(null, Util.resolveField(superInstance, superInstance is IExtensible ? id + ExtensibleMacro.SUPER_SUFFIX : id), resArgs);
-                } catch(e:Dynamic) {
-                    if (nativeInstance != null && nativeInstance._ALE_HScript_Fields.exists(id + ExtensibleMacro.SUPER_SUFFIX))
-                        Reflect.callMethod(nativeInstance, Reflect.getProperty(nativeInstance, id + ExtensibleMacro.SUPER_SUFFIX), resArgs);
-                    else
-                        throw e;
-                }
+                callSuper(id, evalArray(args));
 
             default:
                 super.eval(expr);
         }
+
+    function callSuper(id:String, args:Array<Dynamic>):Dynamic
+    {
+        if (superInstance is ScriptedInstance)
+        {
+            final scp:Scope = superInstance.variables.resolve(id);
+
+            if (scp != null)
+                return Reflect.callMethod(null, Scope.read(scp, id), args);
+        }
+
+        if (nativeInstance != null)
+        {
+            final meth:Dynamic = Reflect.getProperty(nativeInstance, id + ExtensibleMacro.SUPER_SUFFIX);
+
+            if (meth != null || nativeInstance._ALE_HScript_Fields.exists(id + ExtensibleMacro.SUPER_SUFFIX))
+                return Reflect.callMethod(null, meth, args);
+        }
+
+        throw EUnknownVariable(id);
+    }
 
     override function resolve(id:String):Dynamic
     {
