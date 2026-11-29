@@ -265,7 +265,7 @@ class ExtensibleMacro
                                     }
                                 ],
                                 expr: macro {
-                                    return $i{INSTANCE}?.get(id) ?? Reflect.getProperty(this, id);
+                                    return $i{INSTANCE}.get(id);
                                 }
                             })
                         },
@@ -286,12 +286,7 @@ class ExtensibleMacro
                                     }
                                 ],
                                 expr: macro {
-                                    return $i{INSTANCE}?.set(id, value) ?? {
-                                        Reflect.setProperty(this, id, value);
-
-
-                                        value;
-                                    };
+                                    return $i{INSTANCE}.set(id, value);
                                 }
                             })
                         },
@@ -447,7 +442,7 @@ class ExtensibleMacro
                                             ret: retType,
                                             args: arguments,
                                             expr: getter != null ? macro {
-                                                if ($i{INSTANCE}?.methods.exists($v{name}) ?? false)
+                                                if ($i{INSTANCE}.methods.exists($v{name}))
                                                 {
                                                     if ($i{ACCESORS}[$v{name}] ?? false)
                                                     {
@@ -465,7 +460,7 @@ class ExtensibleMacro
                                                     return $p{['super', name]}($a{callArgs});
                                                 }
                                             } : setter != null ? macro {
-                                                if ($i{INSTANCE}?.methods.exists($v{name}) ?? false)
+                                                if ($i{INSTANCE}.methods.exists($v{name}))
                                                 {
                                                     if ($i{ACCESORS}[$v{name}] ?? false)
                                                     {
@@ -483,12 +478,12 @@ class ExtensibleMacro
                                                     return $p{['super', name]}($a{callArgs});
                                                 }
                                             } : isVoid ? macro {
-                                                if ($i{INSTANCE}?.methods.exists($v{name}) ?? false)
+                                                if ($i{INSTANCE}.methods.exists($v{name}))
                                                     $i{INSTANCE}.call($v{name}, ${scriptArgs});
                                                 else
                                                     $p{['super', name]}($a{callArgs});
                                             } : macro {
-                                                if ($i{INSTANCE}?.methods.exists($v{name}) ?? false)
+                                                if ($i{INSTANCE}.methods.exists($v{name}))
                                                     return $i{INSTANCE}.call($v{name}, ${scriptArgs});
 
                                                 return $p{['super', name]}($a{callArgs});
