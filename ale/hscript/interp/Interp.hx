@@ -144,498 +144,498 @@ class Interp
     var usings:Array<Dynamic>;
 
     function eval(expr:Expr):Dynamic
-        return errorHandled(function():Dynamic {
-            lastExpr = expr;
+    {
+        lastExpr = expr;
 
-            return switch (expr?.type)
-            {
-                #if (ALE_HS_CLASSES == 'true')
-                case EClassDecl(id, body, parent, implem):
-                    imports[id] = new ScriptedClass(id, body, eval(parent), imports, usings);
+        return switch (expr?.type)
+        {
+            #if (ALE_HS_CLASSES == 'true')
+            case EClassDecl(id, body, parent, implem):
+                imports[id] = new ScriptedClass(id, body, eval(parent), imports, usings);
 
-                    null;
+                null;
+            #end
+
+            case EPackage(module):
+                _package = module;
+
+                null;
+
+            case EImport(module, alias):
+                #if (ALE_HS_MODULES == 'true')
+                final mod:Null<Array<ModuleType>> = Module.check(module, alias);
+
+                if (mod != null)
+                {
+                    final modId:String = module.split('.').pop();
+
+                    for (type in mod)
+                        imports[type.id == modId && (alias ?? '').trim().length > 0 ? alias : type.id] = type.type;
+                } else
                 #end
+                    imports[alias ?? module.split('.').pop()] = Util.resolveClass(module);
 
-                case EPackage(module):
-                    _package = module;
+                null;
 
+            case EPackageImport(module):
+                for (type in TypeListMacro.list[module])
+                    imports[type] = Util.resolveClass(module + '.' + type);
+
+                null;
+
+            case EUsing(module):
+                usings.unshift(eval(module));
+
+                null;
+
+            case ETypedef(_, _):
+                null;
+
+            case EAlias(id, type):
+                imports[id] = eval(type);
+
+            case EField(obj, id):
+                Util.resolveField(eval(obj), id);
+
+            case ESafeField(obj, id):
+                final res:Dynamic = eval(obj);
+
+                res == null ? null : Util.resolveField(res, id);
+
+            case EArrayAccess(obj, key):
+                final res:Dynamic = eval(obj);
+
+                if (Std.isOfType(res, Array))
+                    res[eval(key)];
+                else if (Std.isOfType(res, IMap))
+                    cast(res, IMap<Dynamic, Dynamic>).get(eval(key));
+                else {
+                    throw EInvalidArrayAccess(Type.getClassName(Type.getClass(res)));
+                    
                     null;
+                }
 
-                case EImport(module, alias):
-                    #if (ALE_HS_MODULES == 'true')
-                    final mod:Null<Array<ModuleType>> = Module.check(module, alias);
+            case ENew(type, args):
+                Util.createInstance(eval(type), evalArray(args), imports, usings, _package);
 
-                    if (mod != null)
-                    {
-                        final modId:String = module.split('.').pop();
+            case EInterpolatedString(parts):
+                final buf:StringBuf = new StringBuf();
 
-                        for (type in mod)
-                            imports[type.id == modId && (alias ?? '').trim().length > 0 ? alias : type.id] = type.type;
-                    } else
-                    #end
-                        imports[alias ?? module.split('.').pop()] = Util.resolveClass(module);
+                for (part in parts)
+                    buf.add(eval(part));
 
-                    null;
+                buf.toString();
 
-                case EPackageImport(module):
-                    for (type in TypeListMacro.list[module])
-                        imports[type] = Util.resolveClass(module + '.' + type);
+            case EVarDecl(id, value, access, getter, setter, isFinal):
+                define(id, eval(value), access, getter, setter, isFinal);
 
-                    null;
+                null;
 
-                case EUsing(module):
-                    usings.unshift(eval(module));
+            case EFunctionDecl(id, access, value, _):
+                define(id, eval(value), access, PDefault, PNever, true);
 
-                    null;
+                null;
 
-                case ETypedef(_, _):
-                    null;
+            case EFunction(args, block, lambda):
+                final curScope:Scope = scope;
 
-                case EAlias(id, type):
-                    imports[id] = eval(type);
+                Reflect.makeVarArgs(function(uArgs:Array<Dynamic>)
+                {
+                    return scoped(() -> {
+                        for (i => arg in args)
+                            scope.define(arg.id, uArgs[i] ?? eval(arg.value));
 
-                case EField(obj, id):
-                    Util.resolveField(eval(obj), id);
-
-                case ESafeField(obj, id):
-                    final res:Dynamic = eval(obj);
-
-                    res == null ? null : Util.resolveField(res, id);
-
-                case EArrayAccess(obj, key):
-                    final res:Dynamic = eval(obj);
-
-                    if (Std.isOfType(res, Array))
-                        res[eval(key)];
-                    else if (Std.isOfType(res, IMap))
-                        cast(res, IMap<Dynamic, Dynamic>).get(eval(key));
-                    else {
-                        throw EInvalidArrayAccess(Type.getClassName(Type.getClass(res)));
-                        
-                        null;
-                    }
-
-                case ENew(type, args):
-                    Util.createInstance(eval(type), evalArray(args), imports, usings, _package);
-
-                case EInterpolatedString(parts):
-                    final buf:StringBuf = new StringBuf();
-
-                    for (part in parts)
-                        buf.add(eval(part));
-
-                    buf.toString();
-
-                case EVarDecl(id, value, access, getter, setter, isFinal):
-                    define(id, eval(value), access, getter, setter, isFinal);
-
-                    null;
-
-                case EFunctionDecl(id, access, value, _):
-                    define(id, eval(value), access, PDefault, PNever, true);
-
-                    null;
-
-                case EFunction(args, block, lambda):
-                    final curScope:Scope = scope;
-
-                    Reflect.makeVarArgs(function(uArgs:Array<Dynamic>)
-                    {
-                        return scoped(() -> {
-                            for (i => arg in args)
-                                scope.define(arg.id, uArgs[i] ?? eval(arg.value));
-
-                            var res:Dynamic = null;
-
-                            try
-                            {
-                                res = eval(block);
-                            } catch(ret:ControlSignal) {
-                                switch (ret)
-                                {
-                                    case CReturn(val):
-                                        return val;
-
-                                    default:
-                                        throw ret;
-                                }
-                            }
-
-                            return res;
-                        }, curScope);
-                    });
-
-                case EBlock(exprs):
-                    scoped(() -> {
                         var res:Dynamic = null;
 
-                        for (expr in exprs)
-                            res = eval(expr);
-
-                        return res;
-                    });
-
-                case ENull:
-                    null;
-
-                case ECall(obj, args):
-                    final resArgs:Array<Dynamic> = evalArray(args);
-
-                    switch (obj.type)
-                    {
-                        case EVar(id) if (id == 'cast'):
-                            resArgs[0];
-
-                        case EVar(id) if (id == 'trace'):
-                            Config.SCRIPT_TRACE(name, expr.line, resArgs);
-
-                            null;
-
-                        case ESafeField(target, id):
-                            final obj:Dynamic = eval(target);
-
-                            if (obj == null)
-                            {
-                                null;
-                            } else {
-                                final method:Dynamic = Util.resolveField(obj, id);
-
-                                if (method == null)
-                                    null;
-                                else
-                                    Reflect.callMethod(obj, method, resArgs);
-                            }
-
-                        case EField(target, id):
-                            final obj:Dynamic = eval(target);
-
-                            #if (ALE_HS_CLASSES == 'true')
-                            if (obj is ScriptedInstance)
-                            {
-                                return obj.call(id, resArgs);
-                            } else #end {
-                                final method:Dynamic = Util.resolveField(obj, id);
-
-                                if (method != null)
-                                    return Reflect.callMethod(obj, method, resArgs);
-
-                                for (usingClass in usings)
-                                {
-                                    final method:Dynamic = Reflect.field(usingClass, id);
-
-                                    if (method != null)
-                                        return Reflect.callMethod(usingClass, method, [obj].concat(resArgs));
-                                }
-                            }
-
-                            null;
-                        
-                        default:
-                            Reflect.callMethod(null, eval(obj), resArgs);
-                    }
-
-                case EVar(id):
-                    resolve(id);
-
-                case EAssign(obj, value):
-                    assign(obj, eval(value));
-
-                case EFor(indexId, iterId, iter, body):
-                    evalFor(indexId, iterId, iter, body);
-
-                case EWhile(condition, expr):
-                    evalWhile(condition, expr);
-
-                case EDoWhile(condition, expr):
-                    evalDoWhile(condition, expr);
-
-                case ESwitch(val, cases, defaultExpr):
-                    final key:Dynamic = eval(val);
-
-                    for (cas in cases)
-                        for (condition in cas.conditions)
-                            if (eval(condition) == key)
-                                return eval(cas.body);
-
-                    eval(defaultExpr);
-
-                case EArrayComprehension(expr):
-                    eval(expr);
-
-                case ETry(body, catches):
-                    try
-                    {
-                        eval(body);
-                    } catch(s:ControlSignal) {
-                        throw s;
-                    } catch(e:Dynamic) {
-                        var res:Dynamic = null;
-
-                        var error:Dynamic = e;
-
-                        var handled:Bool = false;
-
-                        for (catchy in catches)
+                        try
                         {
-                            try
+                            res = eval(block);
+                        } catch(ret:ControlSignal) {
+                            switch (ret)
                             {
-                                res = scoped(() -> {
-                                    scope.define(catchy.argument, error);
+                                case CReturn(val):
+                                    return val;
 
-                                    return eval(catchy.body);
-                                });
-
-                                handled = true;
-
-                                break;
-                            } catch(s:ControlSignal) {
-                                throw s;
-                            } catch(e:Dynamic) {
-                                error = e;
+                                default:
+                                    throw ret;
                             }
                         }
 
-                        if (!handled)
-                            throw error;
+                        return res;
+                    }, curScope);
+                });
 
-                        res;
-                    }
+            case EBlock(exprs):
+                scoped(() -> {
+                    var res:Dynamic = null;
 
-                case EThrow(val):
-                    throw eval(val);
+                    for (expr in exprs)
+                        res = eval(expr);
 
-                case EBinOp(token, a, b):
-                    switch (token)
-                    {
-                        case TDoubleAmpersand:
-                            eval(a) && eval(b);
+                    return res;
+                });
 
-                        case TDoublePipe:
-                            eval(a) || eval(b);
+            case ENull:
+                null;
 
-                        case TDoubleQuestion:
-                            eval(a) ?? eval(b);
-                        
-                        case TDoubleQuestionEqual:
-                            eval(a) ?? assign(a, eval(b));
+            case ECall(obj, args):
+                final resArgs:Array<Dynamic> = evalArray(args);
 
-                        default:
-                            final l:Dynamic = eval(a);
-                            final r:Dynamic = eval(b);
+                switch (obj.type)
+                {
+                    case EVar(id) if (id == 'cast'):
+                        resArgs[0];
 
-                            switch (token)
+                    case EVar(id) if (id == 'trace'):
+                        Config.SCRIPT_TRACE(name, expr.line, resArgs);
+
+                        null;
+
+                    case ESafeField(target, id):
+                        final obj:Dynamic = eval(target);
+
+                        if (obj == null)
+                        {
+                            null;
+                        } else {
+                            final method:Dynamic = Util.resolveField(obj, id);
+
+                            if (method == null)
+                                null;
+                            else
+                                Reflect.callMethod(obj, method, resArgs);
+                        }
+
+                    case EField(target, id):
+                        final obj:Dynamic = eval(target);
+
+                        #if (ALE_HS_CLASSES == 'true')
+                        if (obj is ScriptedInstance)
+                        {
+                            return obj.call(id, resArgs);
+                        } else #end {
+                            final method:Dynamic = Util.resolveField(obj, id);
+
+                            if (method != null)
+                                return Reflect.callMethod(obj, method, resArgs);
+
+                            for (usingClass in usings)
                             {
-                                case TIs:
-                                    Util.isOfType(l, r);
+                                final method:Dynamic = Reflect.field(usingClass, id);
 
-                                case TTripleDot:
-                                    new IntIterator(l, r);
-
-                                case TDoubleEqual:
-                                    l == r;
-
-                                case TExclamationEqual:
-                                    l != r;
-
-                                case TLess:
-                                    l < r;
-
-                                case TGreater:
-                                    l > r;
-
-                                case TLessEqual:
-                                    l <= r;
-
-                                case TGreaterEqual:
-                                    l >= r;
-
-                                case TPercent:
-                                    l % r;
-
-                                case TStar:
-                                    l * r;
-
-                                case TSlash:
-                                    l / r;
-
-                                case TPlus:
-                                    l + r;
-
-                                case TMinus:
-                                    l - r;
-
-                                case TDoubleLess:
-                                    Std.int(l) << Std.int(r);
-
-                                case TDoubleGreater:
-                                    Std.int(l) >> Std.int(r);
-
-                                case TTripleGreater:
-                                    Std.int(l) >>> Std.int(r);
-
-                                case TAmpersand:
-                                    Std.int(l) & Std.int(r);
-
-                                case TPipe:
-                                    Std.int(l) | Std.int(r);
-
-                                case TCaret:
-                                    Std.int(l) ^ Std.int(r);
-
-                                case TPercentEqual:
-                                    assign(a, l % r);
-
-                                case TStarEqual:
-                                    assign(a, l * r);
-
-                                case TSlashEqual:
-                                    assign(a, l / r);
-
-                                case TPlusEqual:
-                                    assign(a, l + r);
-
-                                case TMinusEqual:
-                                    assign(a, l - r);
-
-                                case TDoubleLessEqual:
-                                    assign(a, Std.int(l) << Std.int(r));
-
-                                case TDoubleGreaterEqual:
-                                    assign(a, Std.int(l) >> Std.int(r));
-
-                                case TTripleGreaterEqual:
-                                    assign(a, Std.int(l) >>> Std.int(r));
-
-                                case TAmpersandEqual:
-                                    assign(a, Std.int(l) & Std.int(r));
-
-                                case TPipeEqual:
-                                    assign(a, Std.int(l) | Std.int(r));
-
-                                case TCaretEqual:
-                                    assign(a, Std.int(l) ^ Std.int(r));
-
-                                default:
-                                    throw EInvalidOp(token);
+                                if (method != null)
+                                    return Reflect.callMethod(usingClass, method, [obj].concat(resArgs));
                             }
-                    }
+                        }
 
-                case EPrefix(token, a):
-                    final l:Dynamic = eval(a);
+                        null;
+                    
+                    default:
+                        Reflect.callMethod(null, eval(obj), resArgs);
+                }
 
-                    switch (token)
+            case EVar(id):
+                resolve(id);
+
+            case EAssign(obj, value):
+                assign(obj, eval(value));
+
+            case EFor(indexId, iterId, iter, body):
+                evalFor(indexId, iterId, iter, body);
+
+            case EWhile(condition, expr):
+                evalWhile(condition, expr);
+
+            case EDoWhile(condition, expr):
+                evalDoWhile(condition, expr);
+
+            case ESwitch(val, cases, defaultExpr):
+                final key:Dynamic = eval(val);
+
+                for (cas in cases)
+                    for (condition in cas.conditions)
+                        if (eval(condition) == key)
+                            return eval(cas.body);
+
+                eval(defaultExpr);
+
+            case EArrayComprehension(expr):
+                eval(expr);
+
+            case ETry(body, catches):
+                try
+                {
+                    eval(body);
+                } catch(s:ControlSignal) {
+                    throw s;
+                } catch(e:Dynamic) {
+                    var res:Dynamic = null;
+
+                    var error:Dynamic = e;
+
+                    var handled:Bool = false;
+
+                    for (catchy in catches)
                     {
-                        case TTilde:
-                            ~l;
+                        try
+                        {
+                            res = scoped(() -> {
+                                scope.define(catchy.argument, error);
 
-                        case TExclamation:
-                            !l;
+                                return eval(catchy.body);
+                            });
 
-                        case TMinus:
-                            -l;
+                            handled = true;
 
-                        case TDoublePlus:
-                            assign(a, l + 1);
-
-                        case TDoubleMinus:
-                            assign(a, l - 1);
-
-                        default:
-                            throw EInvalidOp(token);
+                            break;
+                        } catch(s:ControlSignal) {
+                            throw s;
+                        } catch(e:Dynamic) {
+                            error = e;
+                        }
                     }
 
-                case EPostfix(token, a):
-                    final l:Dynamic = eval(a);
-
-                    switch (token)
-                    {
-                        case TDoublePlus:
-                            assign(a, l + 1);
-
-                            l;
-
-                        case TDoubleMinus:
-                            assign(a, l - 1);
-
-                            l;
-
-                        default:
-                            throw EInvalidOp(token);
-                    }
-
-                case EIf(condition, a, b):
-                    eval(condition) ? eval(a) : eval(b);
-
-                case EString(str):
-                    str;
-
-                case ENumber(val):
-                    val;
-
-                case EMetadata(_, _):
-                    null;
-
-                case ERegex(reg):
-                    reg;
-
-                case EFalse:
-                    false;
-
-                case ETrue:
-                    true;
-
-                case EArray(exprs):
-                    evalArray(exprs);
-
-                case EMap(members):
-                    final res:Map<Dynamic, Dynamic> = new Map<Dynamic, Dynamic>();
-
-                    for (key => val in members)
-                        res.set(eval(key), eval(val));
+                    if (!handled)
+                        throw error;
 
                     res;
+                }
 
-                case EStructure(values):
-                    final res:Dynamic = {};
+            case EThrow(val):
+                throw eval(val);
 
-                    for (key => val in values)
-                        Util.assignField(res, key, eval(val));
+            case EBinOp(token, a, b):
+                switch (token)
+                {
+                    case TDoubleAmpersand:
+                        eval(a) && eval(b);
+
+                    case TDoublePipe:
+                        eval(a) || eval(b);
+
+                    case TDoubleQuestion:
+                        eval(a) ?? eval(b);
+                    
+                    case TDoubleQuestionEqual:
+                        eval(a) ?? assign(a, eval(b));
+
+                    default:
+                        final l:Dynamic = eval(a);
+                        final r:Dynamic = eval(b);
+
+                        switch (token)
+                        {
+                            case TIs:
+                                Util.isOfType(l, r);
+
+                            case TTripleDot:
+                                new IntIterator(l, r);
+
+                            case TDoubleEqual:
+                                l == r;
+
+                            case TExclamationEqual:
+                                l != r;
+
+                            case TLess:
+                                l < r;
+
+                            case TGreater:
+                                l > r;
+
+                            case TLessEqual:
+                                l <= r;
+
+                            case TGreaterEqual:
+                                l >= r;
+
+                            case TPercent:
+                                l % r;
+
+                            case TStar:
+                                l * r;
+
+                            case TSlash:
+                                l / r;
+
+                            case TPlus:
+                                l + r;
+
+                            case TMinus:
+                                l - r;
+
+                            case TDoubleLess:
+                                Std.int(l) << Std.int(r);
+
+                            case TDoubleGreater:
+                                Std.int(l) >> Std.int(r);
+
+                            case TTripleGreater:
+                                Std.int(l) >>> Std.int(r);
+
+                            case TAmpersand:
+                                Std.int(l) & Std.int(r);
+
+                            case TPipe:
+                                Std.int(l) | Std.int(r);
+
+                            case TCaret:
+                                Std.int(l) ^ Std.int(r);
+
+                            case TPercentEqual:
+                                assign(a, l % r);
+
+                            case TStarEqual:
+                                assign(a, l * r);
+
+                            case TSlashEqual:
+                                assign(a, l / r);
+
+                            case TPlusEqual:
+                                assign(a, l + r);
+
+                            case TMinusEqual:
+                                assign(a, l - r);
+
+                            case TDoubleLessEqual:
+                                assign(a, Std.int(l) << Std.int(r));
+
+                            case TDoubleGreaterEqual:
+                                assign(a, Std.int(l) >> Std.int(r));
+
+                            case TTripleGreaterEqual:
+                                assign(a, Std.int(l) >>> Std.int(r));
+
+                            case TAmpersandEqual:
+                                assign(a, Std.int(l) & Std.int(r));
+
+                            case TPipeEqual:
+                                assign(a, Std.int(l) | Std.int(r));
+
+                            case TCaretEqual:
+                                assign(a, Std.int(l) ^ Std.int(r));
+
+                            default:
+                                throw EInvalidOp(token);
+                        }
+                }
+
+            case EPrefix(token, a):
+                final l:Dynamic = eval(a);
+
+                switch (token)
+                {
+                    case TTilde:
+                        ~l;
+
+                    case TExclamation:
+                        !l;
+
+                    case TMinus:
+                        -l;
+
+                    case TDoublePlus:
+                        assign(a, l + 1);
+
+                    case TDoubleMinus:
+                        assign(a, l - 1);
+
+                    default:
+                        throw EInvalidOp(token);
+                }
+
+            case EPostfix(token, a):
+                final l:Dynamic = eval(a);
+
+                switch (token)
+                {
+                    case TDoublePlus:
+                        assign(a, l + 1);
+
+                        l;
+
+                    case TDoubleMinus:
+                        assign(a, l - 1);
+
+                        l;
+
+                    default:
+                        throw EInvalidOp(token);
+                }
+
+            case EIf(condition, a, b):
+                eval(condition) ? eval(a) : eval(b);
+
+            case EString(str):
+                str;
+
+            case ENumber(val):
+                val;
+
+            case EMetadata(_, _):
+                null;
+
+            case ERegex(reg):
+                reg;
+
+            case EFalse:
+                false;
+
+            case ETrue:
+                true;
+
+            case EArray(exprs):
+                evalArray(exprs);
+
+            case EMap(members):
+                final res:Map<Dynamic, Dynamic> = new Map<Dynamic, Dynamic>();
+
+                for (key => val in members)
+                    res.set(eval(key), eval(val));
+
+                res;
+
+            case EStructure(values):
+                final res:Dynamic = {};
+
+                for (key => val in values)
+                    Util.assignField(res, key, eval(val));
+
+                res;
+
+            case ECast(obj, type):
+                final resObj:Dynamic = eval(obj);
+
+                if (type == null)
+                    resObj;
+                else {
+                    final res:Dynamic = Std.downcast(resObj, eval(type));
+
+                    if (res == null && resObj != null)
+                        throw EInvalidCast;
 
                     res;
+                }
 
-                case ECast(obj, type):
-                    final resObj:Dynamic = eval(obj);
+            case EType(id):
+                resolveType(id);
 
-                    if (type == null)
-                        resObj;
-                    else {
-                        final res:Dynamic = Std.downcast(resObj, eval(type));
+            case EReturn(val):
+                throw CReturn(eval(val));
 
-                        if (res == null && resObj != null)
-                            throw EInvalidCast;
+            case EContinue:
+                throw CContinue;
 
-                        res;
-                    }
+            case EBreak:
+                throw CBreak;
 
-                case EType(id):
-                    resolveType(id);
+            case EEof, null:
+                null;
 
-                case EReturn(val):
-                    throw CReturn(eval(val));
-
-                case EContinue:
-                    throw CContinue;
-
-                case EBreak:
-                    throw CBreak;
-
-                case EEof, null:
-                    null;
-
-                default:
-                    throw EInvalidExpression(expr.type);
-            }
-        });
+            default:
+                throw EInvalidExpression(expr.type);
+        }
+    };
 
     function define(id:String, val:Dynamic, access:Array<TokenType>, getter:Property, setter:Property, isFinal:Bool = false):Void
     {
@@ -768,7 +768,7 @@ class Interp
             return res;
         } catch (e:Dynamic) {
             exitScope();
-            
+
             throw e;
         }
     }
