@@ -70,7 +70,7 @@ class Interp
 
         usings = [];
 
-        for (cls in TypeListMacro.list[''])
+        for (cls in TypeListMacro.packages[''])
             imports[cls] = Type.resolveClass(cls);
 
         for (cls in Config.IMPORTS)
@@ -181,7 +181,7 @@ class Interp
                 null;
 
             case EPackageImport(module):
-                for (type in TypeListMacro.list[module])
+                for (type in TypeListMacro.packages[module])
                     imports[type] = Util.resolveClass(module + '.' + type);
 
                 null;

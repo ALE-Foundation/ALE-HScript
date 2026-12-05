@@ -37,28 +37,28 @@ class TypeListMacro
         return fields;
     }
 
-    public static var list(get, null):Map<String, Array<String>>;
-    static function get_list():Map<String, Array<String>>
+    public static var packages(get, null):Map<String, Array<String>>;
+    static function get_packages():Map<String, Array<String>>
     {
-        if (list == null)
+        if (packages == null)
         {
-            list = [];
+            packages = [];
 
-            eachMetaList('typeList', entry -> {
+            eachMetaList('packages', entry -> {
                 final parts:Array<String> = entry.split('.');
 
                 final typeName:String = parts.pop();
 
                 final pack:String = parts.join('.');
 
-                if (!list.exists(pack))
-                    list[pack] = [];
+                if (!packages.exists(pack))
+                    packages[pack] = [];
 
-                list[pack].push(typeName);
+                packages[pack].push(typeName);
             });
         }
 
-        return list;
+        return packages;
     }
 
     public static var typedefs(get, null):Map<String, Class<Dynamic>>;
@@ -68,7 +68,7 @@ class TypeListMacro
         {
             typedefs = [];
 
-            eachMetaList('typedefList', entry -> {
+            eachMetaList('typedefs', entry -> {
                 final parts:Array<String> = entry.split('=');
 
                 final resolved = std.Type.resolveClass(parts[1]);
@@ -104,12 +104,12 @@ class TypeListMacro
             case TInst(t, _):
                 final cls = t.get();
 
-                if (cls.meta.has('typeList'))
+                if (cls.meta.has('packages'))
                     return;
 
-                final entries:Array<String> = [];
-                final typedefEntries:Array<String> = [];
-                final fieldsEntries:Array<String> = [];
+                final packages:Array<String> = [];
+                final typedefs:Array<String> = [];
+                final fields:Array<String> = [];
 
                 for (type in types)
                 {
@@ -123,7 +123,7 @@ class TypeListMacro
                                 case TInst(classRef, _):
                                     final concrete = classRef.get();
 
-                                    typedefEntries.push((td.pack.length > 0 ? td.pack.join('.') + '.' : '') + td.name + '=' + (concrete.pack.length > 0 ? concrete.pack.join('.') + '.' : '') + concrete.name);
+                                    typedefs.push((td.pack.length > 0 ? td.pack.join('.') + '.' : '') + td.name + '=' + (concrete.pack.length > 0 ? concrete.pack.join('.') + '.' : '') + concrete.name);
 
                                 default:
                             }
@@ -133,27 +133,29 @@ class TypeListMacro
 
                             final className:String = (c.pack.length > 0 ? c.pack.join('.') + '.' : '') + c.name;
 
-                            entries.push(className);
+                            packages.push(className);
 
+                            /*
                             var curClass = c;
 
                             while (curClass != null)
                             {
                                 for (field in curClass.fields.get())
-                                    fieldsEntries.push(className + '=' + field.name);
+                                    fields.push(className + '=' + field.name);
 
                                 curClass = curClass?.superClass?.t?.get();
                             }
+                            */
 
                         default:
                     }
                 }
 
                 final lists:Array<Dynamic> = [
-                    ['typeList', entries],
-                    ['typedefList', typedefEntries],
+                    ['packages', packages],
+                    ['typedefs', typedefs],
                     /*
-                    ['fieldsList', fieldsEntries]
+                    ['fieldsList', fields]
                     */
                 ];
 
