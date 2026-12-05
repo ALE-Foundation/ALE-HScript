@@ -30,9 +30,11 @@ class Defaults
         IntIterator,
         Lambda,
         List,
+        #if !hl
         Math,
         Reflect,
         Std,
+        #end
         Type,
         StringBuf,
         StringTools,
@@ -42,7 +44,12 @@ class Defaults
     static final ABSTRACTS:Array<String> = [];
     static final ENUMS:Array<String> = [];
     static final TYPEDEFS:Map<String, Class<Dynamic>> = [
-        'Map' => haxe.ds.ObjectMap
+        'Map' => haxe.ds.ObjectMap,
+        #if hl
+        'Math' => ale.hscript.std.hl.Math,
+        'Reflect' => ale.hscript.std.hl.Reflect,
+        'Std' => ale.hscript.std.hl.Std
+        #end
     ];
     static final VARIABLES:Map<String, Dynamic> = [];
 
