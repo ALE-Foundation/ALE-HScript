@@ -22,25 +22,7 @@ class Defaults
     static final FILE_CHECKER:String -> Bool = #if sys FileSystem.exists #else null #end ;
     static final FILE_READER:String -> String = #if sys File.getContent #else null #end ;
 
-    static final IMPORTS:Array<Class<Dynamic>> = [
-        Array,
-        Date,
-        DateTools,
-        EReg,
-        IntIterator,
-        Lambda,
-        List,
-        #if !hl
-        Math,
-        Reflect,
-        Std,
-        #end
-        Type,
-        StringBuf,
-        StringTools,
-        #if sys Sys, #end
-        Xml
-    ];
+    static final IMPORTS:Array<Class<Dynamic>> = [];
     static final ABSTRACTS:Array<String> = [];
     static final ENUMS:Array<String> = [];
     static final TYPEDEFS:Map<String, Class<Dynamic>> = [

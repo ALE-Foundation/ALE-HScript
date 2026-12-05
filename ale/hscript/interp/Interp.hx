@@ -70,6 +70,9 @@ class Interp
 
         usings = [];
 
+        for (cls in TypeListMacro.list[''])
+            imports[cls] = Type.resolveClass(cls);
+
         for (cls in Config.IMPORTS)
             imports[Type.getClassName(cls).split('.').pop()] = cls;
 
