@@ -68,14 +68,12 @@ class Util
     }
 
     static function resolveField(obj:Dynamic, id:String):Dynamic
-        return #if (ALE_HS_MODULES == 'true') obj is ModuleClass ? obj.statics.get(id) : #end #if (ALE_HS_CLASSES == 'true') obj is IExtensible ? obj._ALE_HSCRIPT_ResolveField(id) : obj is ScriptedInstance ? obj.get(id) : #end Reflect.getProperty(obj, id);
+        return #if (ALE_HS_MODULES == 'true') obj is ModuleClass ? obj.get(id) : #end #if (ALE_HS_CLASSES == 'true') obj is IExtensible ? obj._ALE_HSCRIPT_ResolveField(id) : obj is ScriptedInstance ? obj.get(id) : #end Reflect.getProperty(obj, id);
 
     static function assignField(obj:Dynamic, id:String, value:Dynamic):Dynamic
         return #if (ALE_HS_MODULES == 'true') if (obj is ModuleClass)
         {
-            obj.statics.set(id, value);
-
-            value;
+            obj.set(id, value);
         } else #end #if (ALE_HS_CLASSES == 'true') if (obj is IExtensible) {
             obj._ALE_HSCRIPT_SetField(id, value);
         } else if (obj is ScriptedInstance) {

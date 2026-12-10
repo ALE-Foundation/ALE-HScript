@@ -10,7 +10,7 @@ class ScriptedClass
     public final id:String;
     
     public function toString():String
-        return id;
+        return 'ScriptedClass<$id>';
 
     final body:Array<Expr>;
 

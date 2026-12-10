@@ -1,25 +1,19 @@
 package;
 
-import ale.hscript.bytecode.VirtualMachine;
-import ale.hscript.interp.Scope;
-import ale.hscript.Script;
-import ale.hscript.Config;
+import ale.hscript.module.Module;
 
-class C
+class Native
 {
-	public function new() {}
-
-	public function update(elapsed:Float)
-	{
-		trace(elapsed);
-	}
+    public function new()
+        trace('donde');
 }
 
 class Main
 {
-	static function main()
-	{
-		final scr = new Script('script');
-		scr.execute();
-	}
+    public static function main()
+    {
+        final cls = Module.createInstance('Enrique', ['me pica lo coco marge']);
+
+        trace(cls);
+    }
 }

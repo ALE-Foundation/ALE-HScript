@@ -14,6 +14,29 @@ class Module
 {
     static var cache:Map<String, ModuleCache> = [];
 
+    static function getClass(path:String):Null<ModuleClass>
+    {
+        final res = check(path);
+
+        if (res == null || res.length <= 0)
+            return null;
+
+        final id:String = path.split('.').pop();
+
+        for (type in res)
+            if (type.id == id && type.type is ModuleClass)
+                return type.type;
+
+        return null;
+    }
+
+    static function createInstance(path:String, args:Array<Dynamic>):Null<Dynamic>
+    {
+        final res:ModuleClass = getClass(path);
+
+        return res == null ? null : res.instance(args);
+    }
+
     static function check(module:String, ?alias:String):Null<Array<ModuleType>>
     {
         final path:String = Config.MODULE_PATH + module.replace('.', '/') + Config.MODULE_EXTENSION;

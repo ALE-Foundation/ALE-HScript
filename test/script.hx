@@ -1,1 +1,0 @@
-trace(Math.sin(Math.PI));

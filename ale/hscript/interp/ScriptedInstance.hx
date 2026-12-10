@@ -25,7 +25,7 @@ class ScriptedInstance extends Interp
     var allowMethodToString:Bool = true;
     
     public function toString()
-        return (allowMethodToString && methods.exists('toString')) ? call('toString') : type.toString();
+        return (allowMethodToString && methods.exists('toString')) ? call('toString') : type.id;
 
     public var methods:Map<String, Scope> = [];
 
@@ -76,7 +76,7 @@ class ScriptedInstance extends Interp
         if (pack != null)
             _package = pack;
 
-        name = type.toString();
+        name = type.id;
 
         if (superType is ScriptedClass)
         {

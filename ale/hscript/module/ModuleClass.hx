@@ -26,5 +26,11 @@ class ModuleClass extends ScriptedClass
                 throw error;
         }
     }
+
+    public inline function get(id:String):Dynamic
+        return statics.get(id);
+
+    public inline function set(id:String, val:Dynamic):Dynamic
+        return statics.set(id, val);
 }
 #end
