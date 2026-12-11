@@ -4,6 +4,7 @@ import ale.hscript.lexer.TokenType;
 
 import ale.hscript.interp.ScriptedInstance;
 import ale.hscript.interp.ScriptedClass;
+import ale.hscript.interp.ScriptedEnum;
 import ale.hscript.interp.IExtensible;
 
 import ale.hscript.macros.AbstractsMacro;
@@ -68,7 +69,11 @@ class Util
     }
 
     static function resolveField(obj:Dynamic, id:String):Dynamic
-        return #if (ALE_HS_MODULES == 'true') obj is ModuleClass ? obj.get(id) : #end #if (ALE_HS_CLASSES == 'true') obj is IExtensible ? obj._ALE_HSCRIPT_ResolveField(id) : obj is ScriptedInstance ? obj.get(id) : #end Reflect.getProperty(obj, id);
+        return obj is ScriptedInstance ? obj.get(id) :
+            #if (ALE_HS_CLASSES == 'true') obj is IExtensible ? obj._ALE_HSCRIPT_ResolveField(id) : #end
+            #if (ALE_HS_MODULES == 'true') obj is ModuleClass ? obj.get(id) : #end
+            obj is ScriptedEnum ? obj.instance(id, []) :
+            Reflect.getProperty(obj, id);
 
     static function assignField(obj:Dynamic, id:String, value:Dynamic):Dynamic
         return #if (ALE_HS_MODULES == 'true') if (obj is ModuleClass)

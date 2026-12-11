@@ -41,7 +41,6 @@ enum ExprType
     EFalse;
     ENull;
 
-    
     EAssign(obj:Expr, value:Expr);
 
 
@@ -95,4 +94,6 @@ enum ExprType
 
     ESuperFieldCall(id:String, args:Array<Expr>);
     ESuperCall(args:Array<Expr>);
+
+    EEnumDecl(id:String, values:Map<String, Int>);
 }

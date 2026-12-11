@@ -46,7 +46,7 @@ class Parser
     function requiresSemicolon(expr:ExprType):Null<Bool>
         return switch (expr)
         {
-            case EExtendedConstructor(_, _, _), EClassDecl(_, _, _), EInterfaceDecl(_, _), EEof, ETypedef(_, _), EAlias(_, _), EMetadata(_, _), ESwitch(_, _, _), EIf(_, _, _, false), EWhile(_, _), EFor(_), EStructure(_), ETry(_, _), EBlock(_), EFunctionDecl(_, _):
+            case EExtendedConstructor(_, _, _), EClassDecl(_, _, _), EInterfaceDecl(_, _), EEnumDecl(_, _), EEof, ETypedef(_, _), EAlias(_, _), EMetadata(_, _), ESwitch(_, _, _), EIf(_, _, _, false), EWhile(_, _), EFor(_), EStructure(_), ETry(_, _), EBlock(_), EFunctionDecl(_, _):
                 false;
 
             case EReturn(val), EVarDecl(_, val, _, _, _), EAssign(_, val), EFunction(_, val):
@@ -144,8 +144,6 @@ class Parser
             switch (cur.type)
             {
                 case TTypedef:
-                    allowTypes = false;
-
                     advance();
 
                     final id:String = parseIdent();
@@ -348,6 +346,32 @@ class Parser
                     allowTypes = true;
 
                     return fastExpr(EInterfaceDecl(id, fields, parents), cur);
+
+                case TEnum:
+                    allowTypes = false;
+
+                    advance();
+
+                    final id:String = parseIdent();
+
+                    expect(TLBrace);
+
+                    final values:Map<String, Int> = [];
+
+                    while (!end() && !check(TRBrace))
+                    {
+                        final cur = peek();
+
+                        values.set(parseIdent(), check(TLParen) ? parseFunctionArguments(false).length : 0);
+
+                        expect(TSemicolon);
+                    }
+
+                    expect(TRBrace);
+
+                    allowTypes = true;
+
+                    return fastExpr(EEnumDecl(id, values), cur);
 
                 default:
                     allowTypes = false;
@@ -1292,7 +1316,7 @@ class Parser
     }
 
     
-    function parseFunctionArguments():Array<FunctionArgument>
+    function parseFunctionArguments(?allowValue:Bool):Array<FunctionArgument>
     {
         final result:Array<FunctionArgument> = [];
 
@@ -1300,7 +1324,7 @@ class Parser
 
         while (!end() && !check(TRParen))
         {
-            result.push(parseFunctionArgument());
+            result.push(parseFunctionArgument(allowValue));
 
             if (!match(TComma))
                 break;
@@ -1311,7 +1335,7 @@ class Parser
         return result;
     }
 
-    function parseFunctionArgument():FunctionArgument
+    function parseFunctionArgument(?allowValue:Bool = true):FunctionArgument
     {
         if (check(TQuestion))
             advance();
@@ -1322,7 +1346,7 @@ class Parser
 
         return {
             id: name,
-            value: parseOptionalValue()
+            value: allowValue ? parseOptionalValue() : null
         };
     }
     

@@ -1,5 +1,11 @@
 package;
 
+enum Oso
+{
+    OOso;
+    OMasha(arg0:String, ?arg2:String, arg3:Dynamic);
+}
+
 class Enrique extends Native
 {
     static var enrique:String = 'oso';
@@ -8,6 +14,6 @@ class Enrique extends Native
     {
         super();
 
-        trace(arg0);
+        trace(Oso.OOso, Oso.OMasha('pene', null, 'enrique'));
     }
 }

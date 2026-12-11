@@ -31,7 +31,7 @@ class ModuleParser extends Parser
 
         final res:Expr = switch (cur.type)
         {
-            case TPackage, TImport, TUsing, TTypedef, TClass, TInterface, TEof:
+            case TPackage, TImport, TUsing, TTypedef, TClass, TInterface, TEnum, TEof:
                 parseStatement();
 
             default:

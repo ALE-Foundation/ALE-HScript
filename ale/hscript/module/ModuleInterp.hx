@@ -3,6 +3,7 @@ package ale.hscript.module;
 import ale.hscript.errors.ErrorType;
 
 import ale.hscript.interp.ScriptedClass;
+import ale.hscript.interp.ScriptedEnum;
 import ale.hscript.interp.Interp;
 
 import ale.hscript.parser.Expr;
@@ -60,6 +61,16 @@ class ModuleInterp extends Interp
                 {
                     id: id,
                     type: cls
+                }
+
+            case EEnumDecl(id, values):
+                final en = new ScriptedEnum(id, values);
+
+                imports[id] = en;
+
+                {
+                    id: id,
+                    type: en
                 }
 
             case EAlias(id, type):

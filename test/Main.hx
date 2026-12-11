@@ -11,9 +11,5 @@ class Native
 class Main
 {
     public static function main()
-    {
-        final cls = Module.createInstance('Enrique', ['me pica lo coco marge']);
-
-        trace(cls);
-    }
+        Module.createInstance('Enrique', ['me pica lo coco marge']);
 }

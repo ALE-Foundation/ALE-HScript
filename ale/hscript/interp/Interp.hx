@@ -159,6 +159,11 @@ class Interp
                 null;
             #end
 
+            case EEnumDecl(id, values):
+                imports[id] = new ScriptedEnum(id, values);
+
+                null;
+
             case EPackage(module):
                 _package = module;
 
@@ -316,7 +321,9 @@ class Interp
                         if (obj is ScriptedInstance)
                         {
                             return obj.call(id, resArgs);
-                        } else #end {
+                        } else #end if (obj is ScriptedEnum) {
+                            return obj.instance(id, resArgs);
+                        } else {
                             final method:Dynamic = Util.resolveField(obj, id);
 
                             if (method != null)
