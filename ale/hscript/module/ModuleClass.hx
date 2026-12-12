@@ -2,6 +2,7 @@ package ale.hscript.module;
 
 import ale.hscript.interp.ScriptedClass;
 import ale.hscript.interp.Extensible;
+import ale.hscript.interp.Scope;
 
 import ale.hscript.parser.Expr;
 
@@ -19,6 +20,8 @@ class ModuleClass extends ScriptedClass
         try
         {
             statics = new StaticsInterp(this, body, imports, usings);
+
+            call('__init__');
         } catch(error:Dynamic) {
             if (Config.HANDLE_ERRORS)
                 Config.ERROR_HANDLER(id, error);
@@ -32,5 +35,12 @@ class ModuleClass extends ScriptedClass
 
     public inline function set(id:String, val:Dynamic):Dynamic
         return statics.set(id, val);
+
+    public function call(id:String, ?args:Array<Dynamic>):Dynamic
+    {
+        final func:Scope = statics.variables.resolve(id);
+
+        return func == null ? null : Reflect.callMethod(null, Scope.read(func, id), args ?? []);
+    }
 }
 #end

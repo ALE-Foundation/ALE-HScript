@@ -14,6 +14,9 @@ class Module
 {
     static var cache:Map<String, ModuleCache> = [];
 
+    static inline function init(path:String):Void
+        getClass(path)?.call('main');
+
     static function getClass(path:String):Null<ModuleClass>
     {
         final res = check(path);
