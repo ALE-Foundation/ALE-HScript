@@ -16,5 +16,5 @@ class ScriptedEnum
     }
 
     public function instance(id:String, args:Array<Dynamic>):ScriptedEnumInstance
-        return new ScriptedEnumInstance(id, [for (i in 0...values[id]) args[i]]);
+        return new ScriptedEnumInstance(id, this, [for (i in 0...values[id]) args[i]]);
 }

@@ -1,9 +1,10 @@
 package;
 
 import ale.hscript.module.Module;
+import ale.hscript.Script;
 
 class Main
 {
     public static function main()
-        Module.init('ScriptedMain');
+        new Script('script').execute();
 }

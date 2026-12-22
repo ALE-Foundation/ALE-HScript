@@ -27,6 +27,8 @@ import haxe.Constraints.IMap;
 import haxe.Exception;
 import haxe.Log;
 
+import ale.hscript.interp.Misc;
+
 using StringTools;
 
 class Interp
@@ -145,6 +147,8 @@ class Interp
 
     var _package:String;
     var usings:Array<Dynamic>;
+
+    var allowWildcard(default, null):Bool = false;
 
     function eval(expr:Expr):Dynamic
     {
@@ -345,7 +349,7 @@ class Interp
                 }
 
             case EVar(id):
-                resolve(id);
+                allowWildcard && id == '_' ? Misc.MWildcard : resolve(id);
 
             case EAssign(obj, value):
                 assign(obj, eval(value));
@@ -364,8 +368,16 @@ class Interp
 
                 for (cas in cases)
                     for (condition in cas.conditions)
-                        if (eval(condition) == key)
+                    {
+                        allowWildcard = true;
+
+                        final cond = eval(condition);
+
+                        allowWildcard = false;
+
+                        if (matches(cond, key))
                             return eval(cas.body);
+                    }
 
                 eval(defaultExpr);
 
@@ -647,8 +659,27 @@ class Interp
         }
     };
 
+    function matches(c:Dynamic, v:Dynamic):Bool
+        return c is ScriptedEnumInstance && v is ScriptedEnumInstance ? {
+            c.arguments.length <= 0 && v.arguments.length <= 0 ? c.id == v.id && c.type == v.type : {
+                if (c.type != v.type)
+                    return false;
+
+                for (i => arg in (c : ScriptedEnumInstance).arguments)
+                    if (!matches(arg, v.arguments[i]))
+                        return false;
+
+                true;
+            }
+        } : c is Array && v is Array ? c.length <= 0 && v.length <= 0 || {
+            for (i => val in (c : Array<Dynamic>))
+                if (!matches(val, v[i]))
+                    return false;
+
+            true;
+        } : c == MWildcard || c == v;
+
     function define(id:String, val:Dynamic, access:Array<TokenType>, getter:Property, setter:Property, isFinal:Bool = false):Void
-    {
         if (context != null && access != null)
         {
             if (access.contains(TStatic))
@@ -660,7 +691,6 @@ class Interp
         } else {
             scope.define(id, val, getter, setter, isFinal);
         }
-    }
 
     function resolve(id:String):Dynamic
     {
