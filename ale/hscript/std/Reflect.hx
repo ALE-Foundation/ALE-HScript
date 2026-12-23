@@ -9,8 +9,6 @@ import ale.hscript.interp.IExtensible;
 import ale.hscript.module.ModuleClass;
 #end
 
-import Reflect as StdReflect;
-
 @:publicFields
 class Reflect
 {
@@ -33,7 +31,7 @@ class Reflect
 	inline static function setProperty(o:Dynamic, field:String, value:Dynamic):Dynamic
 		return #if (ALE_HS_CLASSES == 'true') o is ScriptedInstance ? o.set(field, value) : 
 			o is IExtensible ? o._ALE_HSCRIPT_SetField(field, value) : #end
-			#if (ALE_HS_MODULES == 'true') o is ModuleClass ? o.get(field) : #end
+			#if (ALE_HS_MODULES == 'true') o is ModuleClass ? o.set(field, value) : #end
 			{
 				StdReflect.setProperty(o, field, value);
 

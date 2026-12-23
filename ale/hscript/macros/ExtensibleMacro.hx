@@ -283,7 +283,7 @@ class ExtensibleMacro
                                     }
                                 ],
                                 expr: macro {
-                                    return type is ale.hscript.interp.ScriptedClass ? $i{INSTANCE}.isOfType(type) : Std.isOfType(this, type);
+                                    return type is ale.hscript.interp.ScriptedClass ? $i{INSTANCE}.isOfType(type) : std.Std.isOfType(this, type);
                                 }
                             })
                         },

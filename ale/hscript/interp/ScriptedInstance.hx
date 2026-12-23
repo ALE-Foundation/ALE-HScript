@@ -268,7 +268,7 @@ class ScriptedInstance extends Interp
 
         if (nativeInstance != null)
         {
-            final meth:Dynamic = Reflect.getProperty(nativeInstance, id + ExtensibleMacro.SUPER_SUFFIX);
+            final meth:Dynamic = StdReflect.getProperty(nativeInstance, id + ExtensibleMacro.SUPER_SUFFIX);
 
             if (meth != null || nativeInstance._ALE_HScript_Fields.exists(id + ExtensibleMacro.SUPER_SUFFIX))
                 return Reflect.callMethod(null, meth, args);
@@ -300,7 +300,7 @@ class ScriptedInstance extends Interp
             return meth.variables[id].value;
 
         if (nativeInstance != null && nativeInstance._ALE_HScript_Fields.exists(id))
-            return Reflect.getProperty(nativeInstance, id);
+            return StdReflect.getProperty(nativeInstance, id);
 
         final varScope:Scope = variables.resolve(id);
 
@@ -342,7 +342,7 @@ class ScriptedInstance extends Interp
 
         if (nativeInstance != null && nativeInstance._ALE_HScript_Fields.exists(id))
         {
-            Reflect.setProperty(nativeInstance, id, value);
+            StdReflect.setProperty(nativeInstance, id, value);
 
             return value;
         }
@@ -376,7 +376,7 @@ class ScriptedInstance extends Interp
             return Scope.read(scp, id, methods['get_' + id]);
 
         if (allowNative && nativeInstance != null && nativeInstance._ALE_HScript_Fields.exists(id))
-            return Reflect.getProperty(nativeInstance, id);
+            return StdReflect.getProperty(nativeInstance, id);
 
         throw EUnknownVariable(id);
     }
@@ -390,7 +390,7 @@ class ScriptedInstance extends Interp
 
         if (allowNative && nativeInstance != null && nativeInstance._ALE_HScript_Fields.exists(id))
         {
-            Reflect.setProperty(nativeInstance, id, value);
+            StdReflect.setProperty(nativeInstance, id, value);
 
             return value;
         }
