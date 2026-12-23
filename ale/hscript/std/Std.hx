@@ -26,17 +26,17 @@ class Std
 		return StdStd.instance(value, c);
 
 	inline static function string(s:Dynamic):String
-		return inline StdStd.string(s);
+		return StdStd.string(s);
 
 	inline static function int(x:Float):Int
 		return StdStd.int(x);
 
 	inline static function parseInt(x:String):Null<Int>
-		return inline StdStd.parseInt(x);
+		return StdStd.parseInt(x);
 
 	inline static function parseFloat(x:String):Float
-		return inline StdStd.parseFloat(x);
+		return StdStd.parseFloat(x);
 
 	inline static function random(x:Int):Int
-		return inline StdStd.random(x);
+		return StdStd.random(x);
 }

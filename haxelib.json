@@ -10,7 +10,6 @@
 	"description": "HScript Rewrite",
 	"version": "1.0.0",
 	"releasenote": "",
-	"classPath": "source/",
 	"contributors": [
 		"AlejoGDOfficial"
 	]
