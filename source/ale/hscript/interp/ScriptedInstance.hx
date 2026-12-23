@@ -84,7 +84,11 @@ class ScriptedInstance extends Interp
          
             scope = variables = new Scope(superInstance.variables);
             methods = superInstance.methods;
+
+            chain = superInstance.chain;
         }
+
+        chain.unshift(type);
 
         _this = _scriptedThis = this;
 
@@ -309,7 +313,7 @@ class ScriptedInstance extends Interp
             return imp;
 
         if (superInstance != null)
-            return Util.resolveField(superInstance, id);
+            return Reflect.getProperty(superInstance, id);
 
         throw EUnknownVariable(id);
     }
@@ -349,7 +353,7 @@ class ScriptedInstance extends Interp
             return Scope.write(varScope, id, value, methods['set_' + id]);
 
         if (superInstance != null)
-            return Util.assignField(superInstance, id, value);
+            return Reflect.setProperty(superInstance, id, value);
 
         throw EUnknownVariable(id);
     }
@@ -393,5 +397,10 @@ class ScriptedInstance extends Interp
 
         throw EUnknownVariable(id);
     }
+
+    var chain:Array<ScriptedClass> = [];
+
+    public function isOfType(type:ScriptedClass):Bool
+        return chain.contains(type);
 }
 #end

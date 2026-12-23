@@ -17,6 +17,7 @@ class ExtensibleMacro
     public static final SUFFIX:String = '_ALE_HScript_Extensible';
     public static final SUPER_SUFFIX:String = '_ALE_HScript_super';
     static final RESOLVE:String = '_ALE_HSCRIPT_ResolveField';
+    static final IS_OF_TYPE:String = '_ALE_HSCRIPT_IsOfType';
     static final SET:String = '_ALE_HSCRIPT_SetField';
     static final LIST:String = '_ALE_HScript_Fields';
 
@@ -266,6 +267,23 @@ class ExtensibleMacro
                                 ],
                                 expr: macro {
                                     return $i{INSTANCE}.get(id);
+                                }
+                            })
+                        },
+                        {
+                            pos: Context.currentPos(),
+                            name: IS_OF_TYPE,
+                            access: [APublic],
+                            kind: FFun({
+                                ret: macro : Bool,
+                                args: [
+                                    {
+                                        name: 'type',
+                                        type: macro : Dynamic
+                                    }
+                                ],
+                                expr: macro {
+                                    return type is ale.hscript.interp.ScriptedClass ? $i{INSTANCE}.isOfType(type) : Std.isOfType(this, type);
                                 }
                             })
                         },

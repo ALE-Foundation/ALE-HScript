@@ -9,5 +9,6 @@ interface IExtensible
 
     function _ALE_HSCRIPT_ResolveField(id:String):Dynamic;
     function _ALE_HSCRIPT_SetField(id:String, value:Dynamic):Dynamic;
+    function _ALE_HSCRIPT_IsOfType(type:Dynamic):Bool;
 }
 #end

@@ -185,13 +185,13 @@ class Interp
                         imports[type.id == modId && (alias ?? '').trim().length > 0 ? alias : type.id] = type.type;
                 } else
                 #end
-                    imports[alias ?? module.split('.').pop()] = Util.resolveClass(module);
+                    imports[alias ?? module.split('.').pop()] = Type.resolveClass(module);
 
                 null;
 
             case EPackageImport(module):
                 for (type in TypeListMacro.packages[module])
-                    imports[type] = Util.resolveClass(module + '.' + type);
+                    imports[type] = Type.resolveClass(module + '.' + type);
 
                 null;
 
@@ -207,12 +207,12 @@ class Interp
                 imports[id] = eval(type);
 
             case EField(obj, id):
-                Util.resolveField(eval(obj), id);
+                Reflect.getProperty(eval(obj), id);
 
             case ESafeField(obj, id):
                 final res:Dynamic = eval(obj);
 
-                res == null ? null : Util.resolveField(res, id);
+                res == null ? null : Reflect.getProperty(res, id);
 
             case EArrayAccess(obj, key):
                 final res:Dynamic = eval(obj);
@@ -228,7 +228,7 @@ class Interp
                 }
 
             case ENew(type, args):
-                Util.createInstance(eval(type), evalArray(args), imports, usings, _package);
+                Type.createInstance(eval(type), evalArray(args));
 
             case EInterpolatedString(parts):
                 final buf:StringBuf = new StringBuf();
@@ -310,7 +310,7 @@ class Interp
                         {
                             null;
                         } else {
-                            final method:Dynamic = Util.resolveField(obj, id);
+                            final method:Dynamic = Reflect.getProperty(obj, id);
 
                             if (method == null)
                                 null;
@@ -328,7 +328,7 @@ class Interp
                         } else #end if (obj is ScriptedEnum) {
                             return obj.instance(id, resArgs);
                         } else {
-                            final method:Dynamic = Util.resolveField(obj, id);
+                            final method:Dynamic = Reflect.getProperty(obj, id);
 
                             if (method != null)
                                 return Reflect.callMethod(obj, method, resArgs);
@@ -448,7 +448,7 @@ class Interp
                         switch (token)
                         {
                             case TIs:
-                                Util.isOfType(l, r);
+                                Std.isOfType(l, r);
 
                             case TTripleDot:
                                 new IntIterator(l, r);
@@ -621,7 +621,7 @@ class Interp
                 final res:Dynamic = {};
 
                 for (key => val in values)
-                    Util.assignField(res, key, eval(val));
+                    Reflect.setProperty(res, key, eval(val));
 
                 res;
 
@@ -714,7 +714,7 @@ class Interp
 
         if (superInstance != null)
         {
-            final res:Dynamic = Util.resolveField(superInstance, id);
+            final res:Dynamic = Reflect.getProperty(superInstance, id);
 
             // if (res != null || superFields.contains(id))
                 return res;
@@ -739,7 +739,7 @@ class Interp
         }
 
         if (superInstance != null)
-            return Util.assignField(superInstance, id, value);
+            return Reflect.setProperty(superInstance, id, value);
 
         throw EUnknownVariable(id);
     }
@@ -764,7 +764,7 @@ class Interp
                 value;
 
             case EField(obj, id):
-                Util.assignField(eval(obj), id, value);
+                Reflect.setProperty(eval(obj), id, value);
 
             default:
                 throw EInvalidAssignment;
@@ -774,8 +774,11 @@ class Interp
     {
         var res:Dynamic = imports[module];
 
-        res ??= Util.resolveClass(module);
+        res ??= Type.resolveClass(module);
 
+        if (res == null)
+            throw ETypeNotFound(module);
+        
         return res;
     }
 

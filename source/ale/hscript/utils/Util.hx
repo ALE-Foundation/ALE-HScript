@@ -68,49 +68,6 @@ class Util
         return obj;
     }
 
-    static function resolveField(obj:Dynamic, id:String):Dynamic
-        return obj is ScriptedInstance ? obj.get(id) :
-            #if (ALE_HS_CLASSES == 'true') obj is IExtensible ? obj._ALE_HSCRIPT_ResolveField(id) : #end
-            #if (ALE_HS_MODULES == 'true') obj is ModuleClass ? obj.get(id) : #end
-            obj is ScriptedEnum ? obj.instance(id, []) :
-            Reflect.getProperty(obj, id);
-
-    static function assignField(obj:Dynamic, id:String, value:Dynamic):Dynamic
-        return #if (ALE_HS_MODULES == 'true') if (obj is ModuleClass)
-        {
-            obj.set(id, value);
-        } else #end #if (ALE_HS_CLASSES == 'true') if (obj is IExtensible) {
-            obj._ALE_HSCRIPT_SetField(id, value);
-        } else if (obj is ScriptedInstance) {
-            obj.set(id, value);
-        } else #end {
-            Reflect.setProperty(obj, id, value);
-
-            value;
-        }
-
-    static function createInstance(obj:Dynamic, ?args:Array<Dynamic>, ?imports:Map<String, Dynamic>, ?usings:Array<Dynamic>, ?pack:String):Dynamic
-        return #if (ALE_HS_CLASSES == 'true') obj is ScriptedClass ? obj.instance(args ?? []) : #end Type.createInstance(obj, args ?? []);
-
-    static function resolveClass(module:String):Dynamic
-    {
-        var res:Dynamic = null;
-        
-        for (mod in [module, module + EnumsMacro.SUFFIX, module + AbstractsMacro.SUFFIX])
-            if ((res = Type.resolveClass(mod)) != null)
-                break;
-
-        res ??= TypeListMacro.typedefs[module];
-
-        if (res == null)
-            throw ETypeNotFound(module);
-
-        return res;
-    }
-
-    static function isOfType(obj:Dynamic, type:Dynamic):Bool
-        return Std.isOfType(obj, type);
-
 
     static function resolveSourceData(script:String, ?name:String):SourceData
     {
