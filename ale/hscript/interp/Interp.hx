@@ -239,7 +239,7 @@ class Interp
                 buf.toString();
 
             case EVarDecl(id, value, access, getter, setter, isFinal):
-                define(id, eval(value), access, getter, setter, isFinal);
+                define(id, eval(value), access, getter, setter, isFinal, value != null);
 
                 null;
 
@@ -679,17 +679,17 @@ class Interp
             true;
         } : c == MWildcard || c == v;
 
-    function define(id:String, val:Dynamic, access:Array<TokenType>, getter:Property, setter:Property, isFinal:Bool = false):Void
+    function define(id:String, val:Dynamic, access:Array<TokenType>, getter:Property, setter:Property, isFinal:Bool = false, ?initialized:Bool = true):Void
         if (context != null && access != null)
         {
             if (access.contains(TStatic))
                 throw EUnsupportedStatic;
             if (access.contains(TPublic))
-                context.define(id, val, getter, setter, isFinal);
+                context.define(id, val, getter, setter, isFinal, initialized);
             else
-                scope.define(id, val, getter, setter, isFinal);
+                scope.define(id, val, getter, setter, isFinal, initialized);
         } else {
-            scope.define(id, val, getter, setter, isFinal);
+            scope.define(id, val, getter, setter, isFinal, initialized);
         }
 
     function resolve(id:String):Dynamic

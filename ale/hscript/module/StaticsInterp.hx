@@ -42,8 +42,8 @@ class StaticsInterp extends Interp
             default:
         }
 
-    override function define(id:String, val:Dynamic, access:Array<TokenType>, getter:Property, setter:Property, isFinal:Bool = false):Void
-        scope.define(id, val, getter, setter, isFinal);
+    override function define(id:String, val:Dynamic, access:Array<TokenType>, getter:Property, setter:Property, isFinal:Bool = false, ?initialized:Bool = true):Void
+        scope.define(id, val, getter, setter, isFinal, initialized);
 
     public function get(id:String):Dynamic
         return variables.get(id);

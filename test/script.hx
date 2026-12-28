@@ -1,9 +1,3 @@
-class Oso extends Native {}
+final a:Int;
 
-class Donde extends Oso {}
-
-final oso = new Donde();
-
-trace(oso is Oso, oso is Donde, oso is Native);
-
-trace(Std.string(10));
+a = 10;

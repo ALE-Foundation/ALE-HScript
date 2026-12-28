@@ -17,12 +17,13 @@ class Scope
         variables = new Map();
     }
 
-    public function define(id:String, ?value:Dynamic, ?getter:Property, ?setter:Property, ?isFinal:Bool)
+    public function define(id:String, ?value:Dynamic, ?getter:Property, ?setter:Property, ?isFinal:Bool, ?initialized:Bool = true)
         variables[id] = {
             value: value,
             getter: getter,
             setter: setter,
-            isFinal: isFinal
+            isFinal: isFinal,
+            initialized: initialized
         }
 
     public function resolve(id:String, ?until:Scope):Scope
@@ -81,15 +82,18 @@ class Scope
     {
         final data:Variable = scp.variables[id];
 
-        if (data.isFinal && data.value != null)
+        if (data.isFinal && data.initialized)
             throw EFinalAssign(id);
+
+        if (!data.initialized)
+            data.initialized = true;
 
         return switch (data.setter)
         {
             case PDefault, PNull, null:
                 data.value = value;
 
-            case PSet:
+            case PSet:                
                 if (data.bypassSetter)
                 {
                     data.value = value;

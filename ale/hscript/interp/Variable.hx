@@ -7,6 +7,7 @@ typedef Variable = {
     getter:Property,
     setter:Property,
     isFinal:Bool,
+    initialized:Bool,
     ?bypassGetter:Bool,
     ?bypassSetter:Bool
 }
