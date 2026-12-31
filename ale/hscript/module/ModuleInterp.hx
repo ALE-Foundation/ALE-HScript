@@ -42,7 +42,7 @@ class ModuleInterp extends Interp
     function evalModule(expr:Expr):ModuleType
         return switch ((lastExpr = expr)?.type)
         {
-            case EImport(_), EUsing(_), ETypedef(_, _), EInterfaceDecl(_, _):
+            case EImport(_), EPackageImport(_), EMetadata(_), EUsing(_), ETypedef(_, _), EInterfaceDecl(_, _), EEof, null:
                 eval(expr);
          
             case EPackage(mod):
@@ -82,9 +82,6 @@ class ModuleInterp extends Interp
                     id: id,
                     type: ty
                 }
-
-            case EEof, null:
-                null;
 
             default:
                 throw EInvalidExpression(expr.type);
